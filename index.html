@@ -1,0 +1,2088 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Boolean Algebra, from a light switch up</title>
+<meta name="description" content="An interactive visual guide to Boolean algebra — learn gates, laws, and simplification through animated circuit diagrams, Venn diagrams, and hands-on simulators.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #12171d;
+    --panel: #1a2129;
+    --panel-2: #1f2831;
+    --trace: #2c3944;
+    --off: #4a5b6c;
+    --off-dim: #38434e;
+    --on: #e8a33d;
+    --on-glow: #ffcf7a;
+    --on-rgb: 232,163,61;
+    --text: #eaeff3;
+    --text-dim: #93a3b3;
+    --text-faint: #64707d;
+    --bad: #d9695f;
+    --good: #7fbf8f;
+    --wire-off: #3a4a5a;
+    --wire-on: #e8a33d;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', system-ui, sans-serif;
+    line-height: 1.6;
+  }
+  body { padding: 48px 20px 80px; }
+  .page { max-width: 760px; margin: 0 auto; }
+  h1, h2, h3 {
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+    font-weight: 600;
+    color: var(--text);
+    margin: 0;
+  }
+  .mono { font-family: 'IBM Plex Mono', monospace; }
+  .hero h1 {
+    font-size: 34px;
+    line-height: 1.2;
+    font-weight: 700;
+    max-width: 15ch;
+  }
+  .hero p {
+    color: var(--text-dim);
+    font-size: 16px;
+    max-width: 52ch;
+    margin: 14px 0 0;
+  }
+  .trace {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 44px 0 28px;
+  }
+  .trace::before, .trace::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--trace);
+  }
+  .trace-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--trace);
+    flex: none;
+  }
+  section > p {
+    color: var(--text-dim);
+    font-size: 15.5px;
+  }
+  section h2 { font-size: 21px; }
+
+  /* --- simulator --- */
+  .sim {
+    background: var(--panel);
+    border: 1px solid var(--trace);
+    border-radius: 4px;
+    padding: 28px 24px 24px;
+    margin-top: 28px;
+  }
+  .sim-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 24px;
+  }
+  .switches {
+    display: flex;
+    gap: 28px;
+  }
+  .switch-unit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .switch-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+  .switch {
+    width: 56px;
+    height: 92px;
+    background: var(--panel-2);
+    border: 1px solid var(--trace);
+    border-radius: 30px;
+    position: relative;
+    cursor: pointer;
+    padding: 6px;
+    transition: opacity 0.18s ease;
+  }
+  .switch[disabled] {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+  .switch-knob {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--off);
+    transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+    transform: translateY(38px);
+  }
+  .switch.on .switch-knob {
+    background: var(--on);
+    transform: translateY(0);
+    box-shadow: 0 0 14px 1px rgba(var(--on-rgb),0.5);
+  }
+  .switch-state {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--text-faint);
+  }
+  .bulb-unit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .bulb {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--panel-2);
+    border: 1px solid var(--trace);
+    transition: background 0.18s ease, box-shadow 0.18s ease;
+  }
+  .bulb.lit {
+    background: var(--on);
+    box-shadow: 0 0 28px 6px rgba(var(--on-rgb),0.45);
+  }
+  .bulb-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+  .gate-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 26px 0 18px;
+  }
+  .gate-chip {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    background: var(--panel-2);
+    border: 1px solid var(--trace);
+    color: var(--text-dim);
+    padding: 7px 14px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .gate-chip:hover { border-color: var(--off); }
+  .gate-chip.active {
+    border-color: var(--on);
+    color: var(--on);
+    background: rgba(var(--on-rgb),0.08);
+  }
+
+  /* --- circuit diagram --- */
+  .circuit-diagram {
+    margin: 22px 0 18px;
+    display: flex;
+    justify-content: center;
+  }
+  .circuit-diagram svg {
+    width: 100%;
+    max-width: 520px;
+    height: auto;
+  }
+  .circuit-diagram svg text {
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .wire-off { stroke: var(--wire-off); transition: stroke 0.2s ease; }
+  .wire-on { stroke: var(--wire-on); transition: stroke 0.2s ease; }
+  .wire-glow {
+    stroke: var(--wire-on);
+    filter: drop-shadow(0 0 4px rgba(var(--on-rgb),0.6));
+    transition: stroke 0.2s ease, filter 0.2s ease;
+  }
+  .gate-shape-off {
+    fill: var(--panel-2);
+    stroke: var(--wire-off);
+    stroke-width: 2;
+    transition: all 0.2s ease;
+  }
+  .gate-shape-on {
+    fill: rgba(var(--on-rgb),0.1);
+    stroke: var(--wire-on);
+    stroke-width: 2;
+    transition: all 0.2s ease;
+  }
+  .node-off {
+    fill: var(--wire-off);
+    transition: fill 0.2s ease;
+  }
+  .node-on {
+    fill: var(--wire-on);
+    transition: fill 0.2s ease;
+  }
+
+  .readout {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 15px;
+    color: var(--text);
+    background: var(--panel-2);
+    border: 1px solid var(--trace);
+    border-radius: 3px;
+    padding: 12px 16px;
+    margin-top: 6px;
+  }
+  .readout .val { color: var(--on); }
+  table {
+    border-collapse: collapse;
+    margin-top: 16px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13.5px;
+    width: 100%;
+  }
+  th, td {
+    text-align: left;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--trace);
+    color: var(--text-dim);
+  }
+  th {
+    color: var(--text-faint);
+    font-weight: 500;
+    font-size: 12px;
+  }
+  tr.current td {
+    color: var(--on);
+    background: rgba(var(--on-rgb),0.06);
+  }
+
+  /* --- gate reference with diagrams --- */
+  .gate-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 18px;
+  }
+  .gate-card {
+    background: var(--panel);
+    border: 1px solid var(--trace);
+    border-radius: 4px;
+    padding: 16px 18px;
+  }
+  .gate-card .sym {
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--on);
+    font-size: 14px;
+  }
+  .gate-card p {
+    margin: 6px 0 0;
+    font-size: 14px;
+    color: var(--text-dim);
+  }
+  .gate-card .gate-symbol-svg {
+    display: flex;
+    justify-content: center;
+    margin: 12px 0 6px;
+  }
+  .gate-card .gate-symbol-svg svg {
+    height: 60px;
+    width: auto;
+  }
+  .gate-mini-truth {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    gap: 0 12px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+    color: var(--text-faint);
+    margin-top: 8px;
+    justify-content: center;
+  }
+  .gate-mini-truth .hdr { color: var(--text-faint); font-size: 10px; }
+  .gate-mini-truth .v1 { color: var(--on); }
+
+  /* --- Venn diagrams --- */
+  .venn-section {
+    margin-top: 28px;
+  }
+  .venn-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-top: 18px;
+  }
+  .venn-card {
+    background: var(--panel);
+    border: 1px solid var(--trace);
+    border-radius: 4px;
+    padding: 14px;
+    text-align: center;
+  }
+  .venn-card .venn-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--on);
+    margin-bottom: 8px;
+  }
+  .venn-card svg { width: 100%; max-width: 140px; height: auto; }
+
+  /* --- laws (fully dynamic) --- */
+  .law-card {
+    background: var(--panel);
+    border: 1px solid var(--trace);
+    border-radius: 6px;
+    padding: 22px 20px 20px;
+    margin-top: 16px;
+  }
+  .law-card:first-of-type { margin-top: 0; }
+  .law-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 6px;
+  }
+  .law-name {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .law-badge {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--on);
+    background: rgba(var(--on-rgb),0.1);
+    border: 1px solid rgba(var(--on-rgb),0.25);
+    border-radius: 3px;
+    padding: 2px 8px;
+  }
+  .law-formula {
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--on);
+    font-size: 15px;
+    margin: 6px 0;
+  }
+  .law-card > p {
+    margin: 4px 0 0;
+    font-size: 14.5px;
+    color: var(--text-dim);
+  }
+  .law-interactive {
+    margin-top: 16px;
+    border-top: 1px solid var(--trace);
+    padding-top: 16px;
+  }
+  .law-controls {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .law-control-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .law-toggle {
+    width: 44px;
+    height: 24px;
+    background: var(--panel-2);
+    border: 1px solid var(--trace);
+    border-radius: 12px;
+    cursor: pointer;
+    padding: 2px;
+    transition: all 0.18s ease;
+    flex: none;
+  }
+  .law-toggle .pill {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--off);
+    transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+  }
+  .law-toggle.on {
+    background: rgba(var(--on-rgb),0.15);
+    border-color: var(--on);
+  }
+  .law-toggle.on .pill {
+    background: var(--on);
+    transform: translateX(20px);
+    box-shadow: 0 0 8px rgba(var(--on-rgb),0.4);
+  }
+  .law-toggle-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--text-dim);
+    min-width: 16px;
+    text-align: center;
+    transition: color 0.18s ease;
+  }
+  .law-toggle-label.active { color: var(--on); }
+  .law-toggle-val {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--text-faint);
+    min-width: 10px;
+  }
+  .law-circuits {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 0;
+    align-items: center;
+    margin: 10px 0;
+  }
+  .law-circuit-side {
+    background: var(--panel-2);
+    border: 1px solid var(--trace);
+    border-radius: 4px;
+    padding: 10px 6px;
+    text-align: center;
+    min-height: 110px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .law-circuit-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--text-faint);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .law-circuit-svg {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+  }
+  .law-circuit-svg svg {
+    width: 100%;
+    max-width: 280px;
+    height: auto;
+  }
+  .law-circuit-output {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 18px;
+    font-weight: 600;
+    margin-top: 6px;
+    transition: color 0.18s ease;
+  }
+  .law-circuit-output.v-on { color: var(--on); text-shadow: 0 0 8px rgba(var(--on-rgb),0.4); }
+  .law-circuit-output.v-off { color: var(--off); }
+  .law-equals {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 24px;
+    font-weight: 700;
+    padding: 0 10px;
+    transition: color 0.18s ease;
+    text-align: center;
+  }
+  .law-equals.match { color: var(--good); }
+  .law-equals.mismatch { color: var(--bad); }
+  .law-proof {
+    margin-top: 12px;
+  }
+  .law-proof-header {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--text-faint);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .law-truth-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12.5px;
+  }
+  .law-truth-table th {
+    color: var(--text-faint);
+    font-weight: 500;
+    font-size: 11px;
+    padding: 5px 8px;
+    border-bottom: 1px solid var(--trace);
+    text-align: center;
+  }
+  .law-truth-table td {
+    padding: 5px 8px;
+    border-bottom: 1px solid rgba(44,57,68,0.5);
+    text-align: center;
+    color: var(--text-dim);
+  }
+  .law-truth-table tr.law-row-active td {
+    color: var(--on);
+    background: rgba(var(--on-rgb),0.06);
+  }
+  .law-truth-table .law-check { color: var(--good); }
+  .law-truth-table .law-cross { color: var(--bad); }
+
+  /* --- worked example --- */
+  .steps {
+    counter-reset: step;
+    margin-top: 18px;
+  }
+  .step {
+    display: flex;
+    gap: 14px;
+    padding: 14px 0;
+    border-top: 1px solid var(--trace);
+  }
+  .step:first-child { border-top: none; }
+  .step-num {
+    counter-increment: step;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--text-faint);
+    font-size: 13px;
+    flex: none;
+    width: 20px;
+    padding-top: 2px;
+  }
+  .step-num::before { content: counter(step); }
+  .step-body .expr {
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--on);
+    font-size: 15px;
+  }
+  .step-body p {
+    margin: 5px 0 0;
+    font-size: 14px;
+    color: var(--text-dim);
+  }
+  /* step diagram */
+  .step-circuit {
+    margin: 10px 0 0;
+    display: flex;
+    justify-content: flex-start;
+  }
+  .step-circuit svg {
+    height: 80px;
+    width: auto;
+    max-width: 100%;
+  }
+
+  /* --- expression simplifier --- */
+  .simplifier {
+    background: var(--panel);
+    border: 1px solid var(--trace);
+    border-radius: 4px;
+    padding: 20px;
+    margin-top: 20px;
+  }
+  .simplifier h3 {
+    font-size: 16px;
+    margin-bottom: 12px;
+  }
+  .simplifier-controls {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .step-btn {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    background: var(--panel-2);
+    border: 1px solid var(--trace);
+    color: var(--text-dim);
+    padding: 8px 16px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .step-btn:hover { border-color: var(--on); color: var(--on); }
+  .step-btn.active {
+    border-color: var(--on);
+    color: var(--on);
+    background: rgba(var(--on-rgb),0.08);
+  }
+  .step-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .simplifier-expr {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 20px;
+    color: var(--on);
+    padding: 16px;
+    text-align: center;
+    background: var(--panel-2);
+    border: 1px solid var(--trace);
+    border-radius: 4px;
+    margin-bottom: 12px;
+    transition: all 0.3s ease;
+  }
+  .simplifier-rule {
+    font-size: 14px;
+    color: var(--text-dim);
+    text-align: center;
+    min-height: 1.6em;
+  }
+  .simplifier-rule strong { color: var(--text); }
+  .step-progress {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    margin-top: 12px;
+  }
+  .step-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--trace);
+    transition: background 0.2s ease, box-shadow 0.2s ease;
+  }
+  .step-dot.active {
+    background: var(--on);
+    box-shadow: 0 0 6px rgba(var(--on-rgb),0.5);
+  }
+
+  /* --- practical examples --- */
+  .practical-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    margin-top: 18px;
+  }
+  .practical-card {
+    background: var(--panel);
+    border: 1px solid var(--trace);
+    border-radius: 4px;
+    padding: 20px;
+  }
+  .practical-card h3 {
+    font-size: 16px;
+    margin-bottom: 4px;
+  }
+  .practical-card .practical-desc {
+    font-size: 14px;
+    color: var(--text-dim);
+    margin: 0 0 14px;
+  }
+  .practical-card .practical-gate-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--text-faint);
+    margin-bottom: 8px;
+  }
+  .practical-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .practical-input {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .practical-input-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    min-width: 80px;
+  }
+  .practical-switch {
+    width: 46px;
+    height: 26px;
+    background: var(--panel-2);
+    border: 1px solid var(--trace);
+    border-radius: 13px;
+    cursor: pointer;
+    padding: 3px;
+    transition: background 0.15s ease;
+  }
+  .practical-switch .pill {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--off);
+    transition: transform 0.15s ease, background 0.15s ease;
+  }
+  .practical-switch.on {
+    background: rgba(var(--on-rgb),0.15);
+    border-color: var(--on);
+  }
+  .practical-switch.on .pill {
+    background: var(--on);
+    transform: translateX(20px);
+  }
+  .practical-circuit-svg {
+    flex: 1;
+    min-width: 200px;
+    display: flex;
+    justify-content: center;
+  }
+  .practical-circuit-svg svg {
+    width: 100%;
+    max-width: 280px;
+    height: auto;
+  }
+  .practical-output {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    margin-top: 12px;
+  }
+  .practical-bulb {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--panel-2);
+    border: 1px solid var(--trace);
+    transition: background 0.18s ease, box-shadow 0.18s ease;
+    flex: none;
+  }
+  .practical-bulb.lit {
+    background: var(--on);
+    box-shadow: 0 0 12px 3px rgba(var(--on-rgb),0.4);
+  }
+  .practical-output-text {
+    color: var(--text-dim);
+  }
+  .practical-output-text .on-text { color: var(--on); }
+
+  /* --- quiz --- */
+  .quiz-card {
+    background: var(--panel);
+    border: 1px solid var(--trace);
+    border-radius: 4px;
+    padding: 18px 20px;
+    margin-top: 14px;
+  }
+  .quiz-q {
+    font-size: 15px;
+    color: var(--text);
+    margin-bottom: 12px;
+  }
+  .quiz-opts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .quiz-opt {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13.5px;
+    background: var(--panel-2);
+    border: 1px solid var(--trace);
+    color: var(--text-dim);
+    padding: 8px 14px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .quiz-opt:hover { border-color: var(--off); }
+  .quiz-opt.correct {
+    border-color: var(--good);
+    color: var(--good);
+    background: rgba(127,191,143,0.08);
+  }
+  .quiz-opt.wrong {
+    border-color: var(--bad);
+    color: var(--bad);
+    background: rgba(217,105,95,0.08);
+  }
+  .quiz-fb {
+    font-size: 13.5px;
+    color: var(--text-faint);
+    margin-top: 10px;
+    min-height: 1.6em;
+  }
+  footer {
+    margin-top: 56px;
+    color: var(--text-faint);
+    font-size: 13px;
+  }
+
+  /* --- circuit flow animation --- */
+  @keyframes flowPulse {
+    0%, 100% { stroke-dashoffset: 0; }
+    100% { stroke-dashoffset: -20; }
+  }
+  .wire-flow {
+    stroke-dasharray: 4 6;
+    animation: flowPulse 0.8s linear infinite;
+  }
+
+  /* --- bit counter visualizer --- */
+  .bit-grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 6px;
+    margin-top: 16px;
+    margin-bottom: 6px;
+  }
+  .bit-cell {
+    aspect-ratio: 1;
+    background: var(--panel-2);
+    border: 1px solid var(--trace);
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 15px;
+    color: var(--off);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    user-select: none;
+  }
+  .bit-cell.on {
+    color: var(--on);
+    background: rgba(var(--on-rgb),0.08);
+    border-color: var(--on);
+    box-shadow: 0 0 8px rgba(var(--on-rgb),0.2);
+  }
+  .bit-counter-readout {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-top: 8px;
+  }
+  .bit-counter-readout .val { color: var(--on); }
+
+  @media (max-width: 640px) {
+    .gate-grid { grid-template-columns: 1fr; }
+    .venn-grid { grid-template-columns: 1fr 1fr; }
+    .hero h1 { font-size: 27px; }
+    .practical-row { flex-direction: column; align-items: flex-start; }
+    .law-circuits {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    .law-equals {
+      padding: 4px 0;
+      font-size: 20px;
+    }
+  }
+  @media (max-width: 400px) {
+    .venn-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ========== HERO ========== -->
+  <div class="hero">
+    <h1>Boolean algebra is just switches deciding whether a bulb lights up</h1>
+    <p>It only ever works with two values — true and false, written as 1 and 0. Every rule you'll see below is a shortcut for something a switch and a bulb already do. Play with the circuit below before reading anything else.</p>
+  </div>
+
+  <!-- ========== MAIN SIMULATOR ========== -->
+  <div class="sim" id="mainSim">
+    <div class="sim-top">
+      <div class="switches">
+        <div class="switch-unit">
+          <span class="switch-label">A</span>
+          <div class="switch" id="switchA" onclick="toggleSwitch('A')">
+            <div class="switch-knob"></div>
+          </div>
+          <span class="switch-state" id="stateA">0</span>
+        </div>
+        <div class="switch-unit">
+          <span class="switch-label">B</span>
+          <div class="switch" id="switchB" onclick="toggleSwitch('B')">
+            <div class="switch-knob"></div>
+          </div>
+          <span class="switch-state" id="stateB">0</span>
+        </div>
+      </div>
+      <div class="bulb-unit">
+        <div class="bulb" id="bulb"></div>
+        <span class="bulb-label">output</span>
+      </div>
+    </div>
+
+    <!-- Live Circuit Diagram -->
+    <div class="circuit-diagram" id="circuitDiagram"></div>
+
+    <div class="gate-picker" id="gatePicker"></div>
+    <div class="readout" id="readout"></div>
+    <table>
+      <thead>
+        <tr><th>A</th><th>B</th><th>output</th></tr>
+      </thead>
+      <tbody id="truthBody"></tbody>
+    </table>
+  </div>
+
+  <div class="trace"><span class="trace-dot"></span></div>
+
+  <!-- ========== WHAT BOOLEAN MEANS ========== -->
+  <section>
+    <h2>What "boolean" actually means</h2>
+    <p>Named after George Boole, boolean algebra is arithmetic for statements that can only be true or false — never "sort of." A light switch is either up or down. A door is either open or shut. A claim is either right or wrong. Boolean algebra gives you a small set of operations for combining several such statements into one new true/false answer, the same way ordinary algebra combines numbers with + and ×.</p>
+
+    <!-- Bit playground -->
+    <div class="sim" style="margin-top: 20px;">
+      <div style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: var(--text-faint); margin-bottom: 4px;">↓ tap each cell — it's either 0 or 1, nothing in between</div>
+      <div class="bit-grid" id="bitGrid"></div>
+      <div class="bit-counter-readout" id="bitReadout"></div>
+    </div>
+  </section>
+
+  <div class="trace"><span class="trace-dot"></span></div>
+
+  <!-- ========== SIX OPERATIONS ========== -->
+  <section>
+    <h2>The six operations</h2>
+    <p>These are every operation you need. Each card below shows the standard gate symbol used in circuit diagrams, plus a miniature truth table. Try each one in the simulator above — the bulb will show you exactly when it fires.</p>
+    <div class="gate-grid" id="gateGrid"></div>
+  </section>
+
+  <!-- ========== VENN DIAGRAMS ========== -->
+  <div class="trace"><span class="trace-dot"></span></div>
+
+  <section class="venn-section">
+    <h2>See it as set overlap</h2>
+    <p>Another way to see the same thing: picture every possible situation as a dot inside a rectangle. A is one circle of dots, B is another. Each operation highlights a different region.</p>
+    <div class="venn-grid" id="vennGrid"></div>
+  </section>
+
+  <div class="trace"><span class="trace-dot"></span></div>
+
+  <!-- ========== EIGHT RULES ========== -->
+  <section>
+    <h2>Eight rules that let you simplify</h2>
+    <p>Once you trust what each gate does, these rules let you rewrite a long expression as a shorter one without checking every combination by hand. Each law below has a live circuit for both sides of the equation — toggle the inputs and watch both circuits always produce the same output. The truth table exhaustively proves it.</p>
+
+    <div id="lawsArea"></div>
+  </section>
+
+  <div class="trace"><span class="trace-dot"></span></div>
+
+  <!-- ========== WORKED EXAMPLE ========== -->
+  <section>
+    <h2>Simplifying one, step by step</h2>
+    <p>Take <span class="mono" style="color:var(--on)">F = A·B + A·¬B</span> — an expression with four switch-flips in it. Use the controls below to walk through how the rules shrink it down.</p>
+
+    <div class="simplifier" id="simplifier"></div>
+
+    <div class="steps">
+      <div class="step">
+        <span class="step-num"></span>
+        <div class="step-body">
+          <div class="expr">A·B + A·¬B</div>
+          <p>Both terms share the factor A, so pull it out — same move as factoring 2x + 2y into 2(x+y).</p>
+          <div class="step-circuit" id="stepCircuit1"></div>
+        </div>
+      </div>
+      <div class="step">
+        <span class="step-num"></span>
+        <div class="step-body">
+          <div class="expr">A·(B + ¬B)</div>
+          <p>The distributive law run in reverse.</p>
+          <div class="step-circuit" id="stepCircuit2"></div>
+        </div>
+      </div>
+      <div class="step">
+        <span class="step-num"></span>
+        <div class="step-body">
+          <div class="expr">A·(1)</div>
+          <p>B + ¬B is always true, by the complement law — one of the two is always on.</p>
+          <div class="step-circuit" id="stepCircuit3"></div>
+        </div>
+      </div>
+      <div class="step">
+        <span class="step-num"></span>
+        <div class="step-body">
+          <div class="expr">A</div>
+          <p>A·1 = A, by the identity law. The entire expression collapses to just A — B never mattered at all.</p>
+          <div class="step-circuit" id="stepCircuit4"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="trace"><span class="trace-dot"></span></div>
+
+  <!-- ========== PRACTICAL EXAMPLES ========== -->
+  <section>
+    <h2>Boolean gates in the real world</h2>
+    <p>Every digital device runs on these same operations. Here are three circuits you'd actually build — toggle the inputs to see them work.</p>
+    <div class="practical-grid" id="practicalGrid"></div>
+  </section>
+
+  <div class="trace"><span class="trace-dot"></span></div>
+
+  <!-- ========== QUIZ ========== -->
+  <section>
+    <h2>Check yourself</h2>
+    <p>Six quick ones. Pick an answer to see if it's right.</p>
+    <div id="quizArea"></div>
+  </section>
+
+  <footer>That's the whole system: two values, six operations, eight rules for rewriting.</footer>
+</div>
+
+<script>
+// ============================================================
+// GATE DEFINITIONS
+// ============================================================
+const gates = {
+  'AND':  { needsB: true,  fn: (a,b) => a && b,      expr: () => 'A·B' },
+  'OR':   { needsB: true,  fn: (a,b) => a || b,       expr: () => 'A+B' },
+  'NOT':  { needsB: false, fn: (a)   => !a,            expr: () => '¬A' },
+  'XOR':  { needsB: true,  fn: (a,b) => a !== b,       expr: () => 'A⊕B' },
+  'NAND': { needsB: true,  fn: (a,b) => !(a && b),     expr: () => '¬(A·B)' },
+  'NOR':  { needsB: true,  fn: (a,b) => !(a || b),     expr: () => '¬(A+B)' },
+};
+let state = { A: false, B: false, gate: 'AND' };
+
+// ============================================================
+// SVG GATE SHAPE GENERATORS
+// ============================================================
+function svgGateSymbol(type, opts = {}) {
+  const w = opts.w || 120, h = opts.h || 70;
+  const sc = opts.scale || 1;
+  const wireCol = opts.wireColor || 'var(--wire-off)';
+  const gateCol = opts.gateStroke || 'var(--wire-off)';
+  const gateFill = opts.gateFill || 'var(--panel-2)';
+  const sw = 2;
+
+  let shapePath = '';
+  let extra = '';
+  const cx = 60, cy = 35;
+
+  switch (type) {
+    case 'AND':
+      shapePath = `M 38 15 L 38 55 L 60 55 A 20 20 0 0 0 60 15 Z`;
+      break;
+    case 'OR':
+      shapePath = `M 34 15 Q 50 35 34 55 Q 55 55 72 35 Q 55 15 34 15 Z`;
+      break;
+    case 'NOT':
+      shapePath = `M 38 15 L 70 35 L 38 55 Z`;
+      extra = `<circle cx="75" cy="35" r="4" fill="${gateFill}" stroke="${gateCol}" stroke-width="${sw}"/>`;
+      break;
+    case 'XOR':
+      shapePath = `M 34 15 Q 50 35 34 55 Q 55 55 72 35 Q 55 15 34 15 Z`;
+      extra = `<path d="M 30 15 Q 46 35 30 55" fill="none" stroke="${gateCol}" stroke-width="${sw}"/>`;
+      break;
+    case 'NAND':
+      shapePath = `M 38 15 L 38 55 L 60 55 A 20 20 0 0 0 60 15 Z`;
+      extra = `<circle cx="83" cy="35" r="4" fill="${gateFill}" stroke="${gateCol}" stroke-width="${sw}"/>`;
+      break;
+    case 'NOR':
+      shapePath = `M 34 15 Q 50 35 34 55 Q 55 55 72 35 Q 55 15 34 15 Z`;
+      extra = `<circle cx="77" cy="35" r="4" fill="${gateFill}" stroke="${gateCol}" stroke-width="${sw}"/>`;
+      break;
+  }
+
+  const inA = type === 'NOT' ? `<line x1="10" y1="35" x2="38" y2="35" stroke="${wireCol}" stroke-width="${sw}"/>` :
+    `<line x1="10" y1="25" x2="38" y2="25" stroke="${wireCol}" stroke-width="${sw}"/>
+     <line x1="10" y1="45" x2="38" y2="45" stroke="${wireCol}" stroke-width="${sw}"/>`;
+
+  const outX = (type === 'NAND') ? 87 : (type === 'NOR') ? 81 : (type === 'NOT') ? 79 : 80;
+  const outWire = `<line x1="${outX}" y1="35" x2="110" y2="35" stroke="${wireCol}" stroke-width="${sw}"/>`;
+
+  return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
+    ${inA}
+    <path d="${shapePath}" fill="${gateFill}" stroke="${gateCol}" stroke-width="${sw}" stroke-linejoin="round"/>
+    ${extra}
+    ${outWire}
+  </svg>`;
+}
+
+// ============================================================
+// LIVE CIRCUIT DIAGRAM (in main simulator)
+// ============================================================
+function renderCircuitDiagram() {
+  const g = gates[state.gate];
+  const a = state.A, b = state.B;
+  const out = g.fn(a, b);
+  const cA = a ? 'var(--wire-on)' : 'var(--wire-off)';
+  const cB = b ? 'var(--wire-on)' : 'var(--wire-off)';
+  const cOut = out ? 'var(--wire-on)' : 'var(--wire-off)';
+  const nodeA = a ? 'node-on' : 'node-off';
+  const nodeB = b ? 'node-on' : 'node-off';
+  const nodeOut = out ? 'node-on' : 'node-off';
+  const gateStroke = out ? 'var(--wire-on)' : 'var(--wire-off)';
+  const gateFill = out ? 'rgba(232,163,61,0.08)' : 'var(--panel-2)';
+  const flowA = a ? 'wire-flow' : '';
+  const flowB = b ? 'wire-flow' : '';
+  const flowOut = out ? 'wire-flow' : '';
+  const glowOut = out ? 'filter: drop-shadow(0 0 6px rgba(232,163,61,0.5));' : '';
+  const sw = 2.5;
+
+  const isNot = state.gate === 'NOT';
+  let gateSvg = '';
+
+  // Gate shape scaled and positioned at center
+  const gx = 190, gy = 30;
+  let shapePath = '', extra = '';
+  switch (state.gate) {
+    case 'AND':
+      shapePath = `M ${gx} ${gy} L ${gx} ${gy+60} L ${gx+30} ${gy+60} A 30 30 0 0 0 ${gx+30} ${gy} Z`;
+      break;
+    case 'OR':
+      shapePath = `M ${gx-6} ${gy} Q ${gx+14} ${gy+30} ${gx-6} ${gy+60} Q ${gx+24} ${gy+60} ${gx+45} ${gy+30} Q ${gx+24} ${gy} ${gx-6} ${gy} Z`;
+      break;
+    case 'NOT':
+      shapePath = `M ${gx} ${gy} L ${gx+42} ${gy+30} L ${gx} ${gy+60} Z`;
+      extra = `<circle cx="${gx+48}" cy="${gy+30}" r="5" fill="${gateFill}" stroke="${gateStroke}" stroke-width="${sw}"/>`;
+      break;
+    case 'XOR':
+      shapePath = `M ${gx-6} ${gy} Q ${gx+14} ${gy+30} ${gx-6} ${gy+60} Q ${gx+24} ${gy+60} ${gx+45} ${gy+30} Q ${gx+24} ${gy} ${gx-6} ${gy} Z`;
+      extra = `<path d="M ${gx-12} ${gy} Q ${gx+8} ${gy+30} ${gx-12} ${gy+60}" fill="none" stroke="${gateStroke}" stroke-width="${sw}"/>`;
+      break;
+    case 'NAND':
+      shapePath = `M ${gx} ${gy} L ${gx} ${gy+60} L ${gx+30} ${gy+60} A 30 30 0 0 0 ${gx+30} ${gy} Z`;
+      extra = `<circle cx="${gx+65}" cy="${gy+30}" r="5" fill="${gateFill}" stroke="${gateStroke}" stroke-width="${sw}"/>`;
+      break;
+    case 'NOR':
+      shapePath = `M ${gx-6} ${gy} Q ${gx+14} ${gy+30} ${gx-6} ${gy+60} Q ${gx+24} ${gy+60} ${gx+45} ${gy+30} Q ${gx+24} ${gy} ${gx-6} ${gy} Z`;
+      extra = `<circle cx="${gx+51}" cy="${gy+30}" r="5" fill="${gateFill}" stroke="${gateStroke}" stroke-width="${sw}"/>`;
+      break;
+  }
+
+  const gateEndX = state.gate === 'NAND' ? gx+70 : state.gate === 'NOR' ? gx+56 : state.gate === 'NOT' ? gx+53 : gx+50;
+
+  // Input wires
+  let inputWires = '';
+  if (isNot) {
+    inputWires = `
+      <line x1="40" y1="${gy+30}" x2="${gx}" y2="${gy+30}" stroke="${cA}" stroke-width="${sw}" class="${flowA}"/>
+      <text x="30" y="${gy+34}" fill="${cA}" font-size="14" text-anchor="middle" font-weight="600">A</text>
+      <circle cx="40" cy="${gy+30}" r="4" class="${nodeA}"/>
+    `;
+  } else {
+    inputWires = `
+      <line x1="40" y1="${gy+12}" x2="${gx}" y2="${gy+12}" stroke="${cA}" stroke-width="${sw}" class="${flowA}"/>
+      <line x1="40" y1="${gy+48}" x2="${gx}" y2="${gy+48}" stroke="${cB}" stroke-width="${sw}" class="${flowB}"/>
+      <text x="30" y="${gy+16}" fill="${cA}" font-size="14" text-anchor="middle" font-weight="600">A</text>
+      <text x="30" y="${gy+52}" fill="${cB}" font-size="14" text-anchor="middle" font-weight="600">B</text>
+      <circle cx="40" cy="${gy+12}" r="4" class="${nodeA}"/>
+      <circle cx="40" cy="${gy+48}" r="4" class="${nodeB}"/>
+    `;
+  }
+
+  // Output wire and bulb
+  const bulbCx = 380, bulbCy = gy + 30;
+  const bulbR = 16;
+  const bulbFill = out ? 'var(--on)' : 'var(--panel-2)';
+  const bulbStroke = out ? 'var(--on)' : 'var(--trace)';
+
+  const outputWire = `
+    <line x1="${gateEndX}" y1="${gy+30}" x2="${bulbCx - bulbR - 4}" y2="${gy+30}" stroke="${cOut}" stroke-width="${sw}" class="${flowOut}"/>
+  `;
+
+  const bulbSvg = `
+    <circle cx="${bulbCx}" cy="${bulbCy}" r="${bulbR}" fill="${bulbFill}" stroke="${bulbStroke}" stroke-width="${sw}" style="${glowOut}"/>
+    <text x="${bulbCx}" y="${bulbCy + 30}" fill="${cOut}" font-size="12" text-anchor="middle">${out ? '1' : '0'}</text>
+  `;
+
+  // Gate label
+  const gateLabel = `<text x="${gx + 20}" y="${gy + 80}" fill="var(--text-faint)" font-size="12" text-anchor="middle">${state.gate}</text>`;
+
+  const svg = `<svg viewBox="0 0 420 130" xmlns="http://www.w3.org/2000/svg">
+    ${inputWires}
+    <path d="${shapePath}" fill="${gateFill}" stroke="${gateStroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+    ${extra}
+    ${outputWire}
+    ${bulbSvg}
+    ${gateLabel}
+  </svg>`;
+
+  document.getElementById('circuitDiagram').innerHTML = svg;
+}
+
+// ============================================================
+// MAIN SIMULATOR
+// ============================================================
+function toggleSwitch(name) {
+  if (name === 'B' && !gates[state.gate].needsB) return;
+  state[name] = !state[name];
+  render();
+}
+
+function selectGate(name) {
+  state.gate = name;
+  render();
+}
+
+function render() {
+  const g = gates[state.gate];
+  const out = g.fn(state.A, state.B);
+
+  document.getElementById('switchA').classList.toggle('on', state.A);
+  document.getElementById('stateA').textContent = state.A ? '1' : '0';
+  const swB = document.getElementById('switchB');
+  swB.classList.toggle('on', state.B);
+  swB.toggleAttribute('disabled', !g.needsB);
+  document.getElementById('stateB').textContent = g.needsB ? (state.B ? '1' : '0') : '—';
+
+  document.getElementById('bulb').classList.toggle('lit', out);
+
+  const readout = document.getElementById('readout');
+  const exprStr = g.expr();
+  readout.innerHTML = g.needsB
+    ? `${exprStr} &nbsp;→&nbsp; ${state.A?1:0} ${state.gate === 'AND' ? '·' : state.gate === 'OR' ? '+' : state.gate === 'XOR' ? '⊕' : state.gate} ${state.B?1:0} &nbsp;=&nbsp; <span class="val">${out?1:0}</span>`
+    : `${exprStr} &nbsp;→&nbsp; ¬${state.A?1:0} &nbsp;=&nbsp; <span class="val">${out?1:0}</span>`;
+
+  // truth table
+  const body = document.getElementById('truthBody');
+  body.innerHTML = '';
+  const rows = g.needsB ? [[0,0],[0,1],[1,0],[1,1]] : [[0],[1]];
+  rows.forEach(r => {
+    const a = !!r[0];
+    const b = g.needsB ? !!r[1] : false;
+    const rowOut = g.fn(a, b);
+    const isCurrent = g.needsB ? (a === state.A && b === state.B) : (a === state.A);
+    const tr = document.createElement('tr');
+    if (isCurrent) tr.classList.add('current');
+    tr.innerHTML = `<td>${a?1:0}</td><td>${g.needsB ? (b?1:0) : '—'}</td><td>${rowOut?1:0}</td>`;
+    body.appendChild(tr);
+  });
+
+  renderCircuitDiagram();
+}
+
+function buildGatePicker() {
+  const picker = document.getElementById('gatePicker');
+  Object.keys(gates).forEach(name => {
+    const chip = document.createElement('div');
+    chip.className = 'gate-chip' + (name === state.gate ? ' active' : '');
+    chip.textContent = name;
+    chip.id = 'chip-' + name;
+    chip.onclick = () => {
+      document.querySelectorAll('.gate-chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      selectGate(name);
+    };
+    picker.appendChild(chip);
+  });
+}
+
+buildGatePicker();
+render();
+
+// ============================================================
+// BIT PLAYGROUND
+// ============================================================
+(function buildBitGrid() {
+  const grid = document.getElementById('bitGrid');
+  const bits = new Array(8).fill(0);
+  function renderBits() {
+    grid.innerHTML = '';
+    bits.forEach((b, i) => {
+      const cell = document.createElement('div');
+      cell.className = 'bit-cell' + (b ? ' on' : '');
+      cell.textContent = b;
+      cell.onclick = () => { bits[i] = 1 - bits[i]; renderBits(); };
+      grid.appendChild(cell);
+    });
+    const count = bits.filter(b => b).length;
+    document.getElementById('bitReadout').innerHTML =
+      `<span class="val">${count}</span> of 8 bits are 1 &nbsp;·&nbsp; binary = <span class="val">${bits.join('')}</span> &nbsp;·&nbsp; decimal = <span class="val">${parseInt(bits.join(''), 2)}</span>`;
+  }
+  renderBits();
+})();
+
+// ============================================================
+// GATE REFERENCE CARDS WITH SYMBOLS + MINI TRUTH TABLES
+// ============================================================
+(function buildGateGrid() {
+  const grid = document.getElementById('gateGrid');
+  const info = [
+    { name: 'NOT', sym: '¬A', desc: 'Flips a single switch. On becomes off, off becomes on.', rows: [[0,'-',1],[1,'-',0]] },
+    { name: 'AND', sym: 'A·B', desc: 'Lights only when both switches are on.', rows: [[0,0,0],[0,1,0],[1,0,0],[1,1,1]] },
+    { name: 'OR',  sym: 'A+B', desc: 'Lights when at least one switch is on.', rows: [[0,0,0],[0,1,1],[1,0,1],[1,1,1]] },
+    { name: 'XOR', sym: 'A⊕B', desc: 'Lights when the two switches disagree.', rows: [[0,0,0],[0,1,1],[1,0,1],[1,1,0]] },
+    { name: 'NAND', sym: '¬(A·B)', desc: 'The opposite of AND — lights unless both are on.', rows: [[0,0,1],[0,1,1],[1,0,1],[1,1,0]] },
+    { name: 'NOR', sym: '¬(A+B)', desc: 'The opposite of OR — lights only when both are off.', rows: [[0,0,1],[0,1,0],[1,0,0],[1,1,0]] },
+  ];
+
+  info.forEach(g => {
+    const card = document.createElement('div');
+    card.className = 'gate-card';
+    const isNot = g.name === 'NOT';
+
+    let miniTruth = `<div class="gate-mini-truth">`;
+    miniTruth += `<span class="hdr">A</span><span class="hdr">${isNot ? '' : 'B'}</span><span class="hdr">out</span>`;
+    g.rows.forEach(r => {
+      miniTruth += `<span>${r[0]}</span><span>${r[1] === '-' ? '' : r[1]}</span><span class="${r[2] ? 'v1' : ''}">${r[2]}</span>`;
+    });
+    miniTruth += `</div>`;
+
+    card.innerHTML = `
+      <div class="sym">${g.name}&nbsp;&nbsp;${g.sym}</div>
+      <div class="gate-symbol-svg">${svgGateSymbol(g.name)}</div>
+      <p>${g.desc}</p>
+      ${miniTruth}
+    `;
+    grid.appendChild(card);
+  });
+})();
+
+// ============================================================
+// VENN DIAGRAMS
+// ============================================================
+(function buildVennDiagrams() {
+  const grid = document.getElementById('vennGrid');
+  const ops = [
+    { name: 'A AND B', highlight: 'intersection' },
+    { name: 'A OR B', highlight: 'union' },
+    { name: 'NOT A', highlight: 'notA' },
+    { name: 'A XOR B', highlight: 'xor' },
+    { name: 'NAND', highlight: 'nand' },
+    { name: 'NOR', highlight: 'nor' },
+  ];
+
+  ops.forEach(op => {
+    const card = document.createElement('div');
+    card.className = 'venn-card';
+    const acol = 'rgba(232,163,61,0.3)';
+    const bcol = 'rgba(127,191,143,0.3)';
+    const hitcol = 'rgba(232,163,61,0.55)';
+    const dimcol = 'rgba(40,55,65,0.5)';
+    const bgcol = 'var(--panel-2)';
+
+    let aFill = dimcol, bFill = dimcol, intFill = dimcol, outerFill = 'none';
+    switch (op.highlight) {
+      case 'intersection': intFill = hitcol; aFill = dimcol; bFill = dimcol; break;
+      case 'union': aFill = hitcol; bFill = hitcol; intFill = hitcol; break;
+      case 'notA': bFill = hitcol; outerFill = hitcol; aFill = dimcol; intFill = dimcol; break;
+      case 'xor': aFill = hitcol; bFill = hitcol; intFill = dimcol; break;
+      case 'nand': aFill = hitcol; bFill = hitcol; intFill = dimcol; outerFill = hitcol; break;
+      case 'nor': outerFill = hitcol; aFill = dimcol; bFill = dimcol; intFill = dimcol; break;
+    }
+
+    const svg = `<svg viewBox="0 0 140 100" xmlns="http://www.w3.org/2000/svg">
+      <rect x="2" y="2" width="136" height="96" rx="4" fill="${outerFill}" stroke="var(--trace)" stroke-width="1"/>
+      <clipPath id="clipA-${op.highlight}"><circle cx="55" cy="50" r="30"/></clipPath>
+      <clipPath id="clipB-${op.highlight}"><circle cx="85" cy="50" r="30"/></clipPath>
+      <!-- A only -->
+      <circle cx="55" cy="50" r="30" fill="${aFill}"/>
+      <!-- B only -->
+      <circle cx="85" cy="50" r="30" fill="${bFill}"/>
+      <!-- Intersection -->
+      <g clip-path="url(#clipA-${op.highlight})">
+        <circle cx="85" cy="50" r="30" fill="${intFill}"/>
+      </g>
+      <!-- Outlines -->
+      <circle cx="55" cy="50" r="30" fill="none" stroke="var(--wire-off)" stroke-width="1.5"/>
+      <circle cx="85" cy="50" r="30" fill="none" stroke="var(--wire-off)" stroke-width="1.5"/>
+      <text x="48" y="53" fill="var(--text-dim)" font-size="11" text-anchor="middle" font-family="IBM Plex Mono, monospace">A</text>
+      <text x="92" y="53" fill="var(--text-dim)" font-size="11" text-anchor="middle" font-family="IBM Plex Mono, monospace">B</text>
+    </svg>`;
+
+    card.innerHTML = `<div class="venn-label">${op.name}</div>${svg}`;
+    grid.appendChild(card);
+  });
+})();
+
+// ============================================================
+// LAWS — FULLY DYNAMIC WITH CIRCUIT DIAGRAMS
+// ============================================================
+(function buildLaws() {
+  const area = document.getElementById('lawsArea');
+
+  // Helper: generate a mini circuit SVG for an expression tree
+  // node = { type, label, inputs, fn }
+  // type: 'input' | 'const' | 'gate'
+  function drawCircuit(node, inputVals, opts = {}) {
+    const w = opts.w || 280, h = opts.h || 100;
+    const evaluate = (n) => {
+      if (n.type === 'input') return !!inputVals[n.label];
+      if (n.type === 'const') return !!n.value;
+      const childVals = n.inputs.map(c => evaluate(c));
+      return n.fn(...childVals);
+    };
+
+    let elements = [];
+    let xCursor = 16;
+    const cy = h / 2;
+
+    // Collect all leaf nodes
+    const leaves = [];
+    const collectLeaves = (n) => {
+      if (n.type === 'input' || n.type === 'const') { leaves.push(n); return; }
+      n.inputs.forEach(collectLeaves);
+    };
+    collectLeaves(node);
+
+    // Layout: leaves on left, gates in middle, output on right
+    const leafSpacing = Math.min(28, (h - 20) / Math.max(leaves.length, 1));
+    const leafStartY = cy - ((leaves.length - 1) * leafSpacing) / 2;
+
+    // Draw the tree recursively and return {x, y, value}
+    const drawNode = (n, depth) => {
+      if (n.type === 'input') {
+        const idx = leaves.indexOf(n);
+        const ny = leafStartY + idx * leafSpacing;
+        const nx = 40;
+        const val = !!inputVals[n.label];
+        const col = val ? 'var(--wire-on)' : 'var(--wire-off)';
+        elements.push(`<circle cx="${nx}" cy="${ny}" r="3.5" fill="${col}"/>`);
+        elements.push(`<text x="${nx - 14}" y="${ny + 4}" fill="${col}" font-size="11" text-anchor="middle" font-weight="600">${n.label}</text>`);
+        elements.push(`<text x="${nx + 10}" y="${ny + 3}" fill="${val ? 'var(--on)' : 'var(--text-faint)'}" font-size="9">${val?1:0}</text>`);
+        return { x: nx, y: ny, value: val };
+      }
+      if (n.type === 'const') {
+        const idx = leaves.indexOf(n);
+        const ny = leafStartY + idx * leafSpacing;
+        const nx = 40;
+        const val = !!n.value;
+        const col = val ? 'var(--good)' : 'var(--wire-off)';
+        elements.push(`<circle cx="${nx}" cy="${ny}" r="3.5" fill="${col}"/>`);
+        elements.push(`<text x="${nx - 12}" y="${ny + 4}" fill="${col}" font-size="11" text-anchor="middle" font-weight="600">${val ? '1' : '0'}</text>`);
+        return { x: nx, y: ny, value: val };
+      }
+
+      // Gate node
+      const childResults = n.inputs.map(c => drawNode(c, depth + 1));
+      const outVal = n.fn(...childResults.map(c => c.value));
+      const maxChildX = Math.max(...childResults.map(c => c.x));
+      const gx = maxChildX + 45 + depth * 10;
+      const avgY = childResults.reduce((s, c) => s + c.y, 0) / childResults.length;
+      const gw = 42, gh = Math.max(30, (childResults.length - 1) * leafSpacing + 14);
+      const gTop = avgY - gh / 2;
+
+      const gFill = outVal ? 'rgba(232,163,61,0.08)' : 'var(--panel-2)';
+      const gStroke = outVal ? 'var(--wire-on)' : 'var(--wire-off)';
+
+      // Draw wires from children to gate
+      childResults.forEach(c => {
+        const wireCol = c.value ? 'var(--wire-on)' : 'var(--wire-off)';
+        const flow = c.value ? 'wire-flow' : '';
+        elements.push(`<line x1="${c.x + 6}" y1="${c.y}" x2="${gx}" y2="${c.y}" stroke="${wireCol}" stroke-width="2" class="${flow}"/>`);
+        // vertical connector if needed
+        if (Math.abs(c.y - avgY) > 2) {
+          elements.push(`<line x1="${gx}" y1="${c.y}" x2="${gx}" y2="${c.y}" stroke="${wireCol}" stroke-width="2"/>`);
+        }
+      });
+
+      // Gate box
+      elements.push(`<rect x="${gx}" y="${gTop}" width="${gw}" height="${gh}" rx="4" fill="${gFill}" stroke="${gStroke}" stroke-width="1.5"/>`);
+      elements.push(`<text x="${gx + gw/2}" y="${avgY + 4}" fill="${outVal ? 'var(--on)' : 'var(--text-faint)'}" font-size="9" text-anchor="middle">${n.label}</text>`);
+
+      return { x: gx + gw, y: avgY, value: outVal };
+    };
+
+    const result = drawNode(node, 0);
+
+    // Output wire and bulb
+    const bulbX = Math.min(result.x + 40, w - 22);
+    const outCol = result.value ? 'var(--wire-on)' : 'var(--wire-off)';
+    const flowOut = result.value ? 'wire-flow' : '';
+    const bulbFill = result.value ? 'var(--on)' : 'var(--panel-2)';
+    const bulbStroke = result.value ? 'var(--on)' : 'var(--trace)';
+    const glow = result.value ? 'filter: drop-shadow(0 0 6px rgba(232,163,61,0.5));' : '';
+    elements.push(`<line x1="${result.x}" y1="${result.y}" x2="${bulbX - 12}" y2="${result.y}" stroke="${outCol}" stroke-width="2" class="${flowOut}"/>`);
+    elements.push(`<circle cx="${bulbX}" cy="${result.y}" r="11" fill="${bulbFill}" stroke="${bulbStroke}" stroke-width="1.5" style="${glow}"/>`);
+    elements.push(`<text x="${bulbX}" y="${result.y + 4}" fill="${result.value ? 'var(--bg)' : 'var(--text-faint)'}" font-size="10" text-anchor="middle" font-weight="600">${result.value?1:0}</text>`);
+
+    return { svg: `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg"><style>text{font-family:'IBM Plex Mono',monospace;}</style>${elements.join('')}</svg>`, value: result.value };
+  }
+
+  // Input node
+  const inp = (label) => ({ type: 'input', label });
+  // Constant node
+  const cnst = (value) => ({ type: 'const', value });
+  // Gate node
+  const gate = (label, inputs, fn) => ({ type: 'gate', label, inputs, fn });
+
+  const AND = (...args) => args.every(Boolean);
+  const OR = (...args) => args.some(Boolean);
+  const NOT = (a) => !a;
+
+  const laws = [
+    {
+      name: 'Identity law',
+      badge: 'Fundamental',
+      formula: 'A · 1 = A',
+      formula2: 'A + 0 = A',
+      desc: 'ANDing with a switch that\'s always on, or ORing with one that\'s always off, changes nothing.',
+      inputs: ['A'],
+      lhsTree: () => gate('AND', [inp('A'), cnst(1)], AND),
+      rhsTree: () => inp('A'),
+      lhsFn: (a) => a && true,
+      rhsFn: (a) => a,
+      lhsLabel: 'A · 1',
+      rhsLabel: 'A',
+      truthCols: ['A', 'A·1', 'A', '='],
+      truthRows: (fn1, fn2) => [[0],[1]].map(r => { const a=!!r[0]; return [a?1:0, fn1(a)?1:0, fn2(a)?1:0]; }),
+    },
+    {
+      name: 'Null law',
+      badge: 'Fundamental',
+      formula: 'A · 0 = 0',
+      formula2: 'A + 1 = 1',
+      desc: 'ANDing with "always off" always fails. ORing with "always on" always succeeds.',
+      inputs: ['A'],
+      lhsTree: () => gate('AND', [inp('A'), cnst(0)], AND),
+      rhsTree: () => cnst(0),
+      lhsFn: (a) => a && false,
+      rhsFn: (a) => false,
+      lhsLabel: 'A · 0',
+      rhsLabel: '0',
+      truthCols: ['A', 'A·0', '0', '='],
+      truthRows: (fn1, fn2) => [[0],[1]].map(r => { const a=!!r[0]; return [a?1:0, fn1(a)?1:0, fn2(a)?1:0]; }),
+    },
+    {
+      name: 'Idempotent law',
+      badge: 'Fundamental',
+      formula: 'A · A = A',
+      formula2: 'A + A = A',
+      desc: 'Combining a switch with itself tells you nothing new.',
+      inputs: ['A'],
+      lhsTree: () => gate('AND', [inp('A'), inp('A')], AND),
+      rhsTree: () => inp('A'),
+      lhsFn: (a) => a && a,
+      rhsFn: (a) => a,
+      lhsLabel: 'A · A',
+      rhsLabel: 'A',
+      truthCols: ['A', 'A·A', 'A', '='],
+      truthRows: (fn1, fn2) => [[0],[1]].map(r => { const a=!!r[0]; return [a?1:0, fn1(a)?1:0, fn2(a)?1:0]; }),
+    },
+    {
+      name: 'Complement law',
+      badge: 'Fundamental',
+      formula: 'A · ¬A = 0',
+      formula2: 'A + ¬A = 1',
+      desc: 'A switch and its opposite can never both be on — and between them, one is always on.',
+      inputs: ['A'],
+      lhsTree: () => gate('AND', [inp('A'), gate('NOT', [inp('A')], NOT)], AND),
+      rhsTree: () => cnst(0),
+      lhsFn: (a) => a && !a,
+      rhsFn: (a) => false,
+      lhsLabel: 'A · ¬A',
+      rhsLabel: '0',
+      truthCols: ['A', '¬A', 'A·¬A', '0', '='],
+      truthRows: (fn1, fn2) => [[0],[1]].map(r => { const a=!!r[0]; return [a?1:0, (!a)?1:0, fn1(a)?1:0, fn2(a)?1:0]; }),
+    },
+    {
+      name: 'Commutative law',
+      badge: 'Ordering',
+      formula: 'A · B = B · A',
+      formula2: 'A + B = B + A',
+      desc: 'The order you flip the switches in doesn\'t change the bulb.',
+      inputs: ['A', 'B'],
+      lhsTree: () => gate('AND', [inp('A'), inp('B')], AND),
+      rhsTree: () => gate('AND', [inp('B'), inp('A')], AND),
+      lhsFn: (a, b) => a && b,
+      rhsFn: (a, b) => b && a,
+      lhsLabel: 'A · B',
+      rhsLabel: 'B · A',
+      truthCols: ['A', 'B', 'A·B', 'B·A', '='],
+      truthRows: (fn1, fn2) => [[0,0],[0,1],[1,0],[1,1]].map(r => { const a=!!r[0],b=!!r[1]; return [a?1:0, b?1:0, fn1(a,b)?1:0, fn2(a,b)?1:0]; }),
+    },
+    {
+      name: 'Associative law',
+      badge: 'Grouping',
+      formula: '(A · B) · C = A · (B · C)',
+      desc: 'When chaining the same operation, it doesn\'t matter which pair you evaluate first.',
+      inputs: ['A', 'B', 'C'],
+      lhsTree: () => gate('AND', [gate('AND', [inp('A'), inp('B')], AND), inp('C')], AND),
+      rhsTree: () => gate('AND', [inp('A'), gate('AND', [inp('B'), inp('C')], AND)], AND),
+      lhsFn: (a, b, c) => (a && b) && c,
+      rhsFn: (a, b, c) => a && (b && c),
+      lhsLabel: '(A·B)·C',
+      rhsLabel: 'A·(B·C)',
+      truthCols: ['A', 'B', 'C', '(A·B)·C', 'A·(B·C)', '='],
+      truthRows: (fn1, fn2) => [[0,0,0],[0,0,1],[0,1,0],[0,1,1],[1,0,0],[1,0,1],[1,1,0],[1,1,1]].map(r => { const a=!!r[0],b=!!r[1],c=!!r[2]; return [a?1:0,b?1:0,c?1:0, fn1(a,b,c)?1:0, fn2(a,b,c)?1:0]; }),
+    },
+    {
+      name: 'Distributive law',
+      badge: 'Key identity',
+      formula: 'A · (B + C) = A·B + A·C',
+      desc: 'AND distributes over OR, just like multiplication over addition.',
+      inputs: ['A', 'B', 'C'],
+      lhsTree: () => gate('AND', [inp('A'), gate('OR', [inp('B'), inp('C')], OR)], AND),
+      rhsTree: () => gate('OR', [gate('AND', [inp('A'), inp('B')], AND), gate('AND', [inp('A'), inp('C')], AND)], OR),
+      lhsFn: (a, b, c) => a && (b || c),
+      rhsFn: (a, b, c) => (a && b) || (a && c),
+      lhsLabel: 'A·(B+C)',
+      rhsLabel: 'A·B + A·C',
+      truthCols: ['A', 'B', 'C', 'A·(B+C)', 'A·B+A·C', '='],
+      truthRows: (fn1, fn2) => [[0,0,0],[0,0,1],[0,1,0],[0,1,1],[1,0,0],[1,0,1],[1,1,0],[1,1,1]].map(r => { const a=!!r[0],b=!!r[1],c=!!r[2]; return [a?1:0,b?1:0,c?1:0, fn1(a,b,c)?1:0, fn2(a,b,c)?1:0]; }),
+    },
+    {
+      name: 'De Morgan\'s laws',
+      badge: 'Critical',
+      formula: '¬(A · B) = ¬A + ¬B',
+      formula2: '¬(A + B) = ¬A · ¬B',
+      desc: 'Negating a whole group flips the operation inside and negates each piece. This one trips everybody up — come back once the rest feel natural.',
+      inputs: ['A', 'B'],
+      lhsTree: () => gate('NOT', [gate('AND', [inp('A'), inp('B')], AND)], NOT),
+      rhsTree: () => gate('OR', [gate('NOT', [inp('A')], NOT), gate('NOT', [inp('B')], NOT)], OR),
+      lhsFn: (a, b) => !(a && b),
+      rhsFn: (a, b) => (!a) || (!b),
+      lhsLabel: '¬(A·B)',
+      rhsLabel: '¬A + ¬B',
+      truthCols: ['A', 'B', '¬(A·B)', '¬A+¬B', '='],
+      truthRows: (fn1, fn2) => [[0,0],[0,1],[1,0],[1,1]].map(r => { const a=!!r[0],b=!!r[1]; return [a?1:0, b?1:0, fn1(a,b)?1:0, fn2(a,b)?1:0]; }),
+    },
+  ];
+
+  laws.forEach((law, li) => {
+    const card = document.createElement('div');
+    card.className = 'law-card';
+    const inputStates = {};
+    law.inputs.forEach(inp => inputStates[inp] = false);
+
+    // Build toggle controls
+    let togglesHtml = '';
+    law.inputs.forEach(inp => {
+      togglesHtml += `
+        <div class="law-control-group">
+          <span class="law-toggle-label" id="law-${li}-lbl-${inp}">${inp}</span>
+          <div class="law-toggle" id="law-${li}-tog-${inp}" data-law="${li}" data-input="${inp}">
+            <div class="pill"></div>
+          </div>
+          <span class="law-toggle-val" id="law-${li}-val-${inp}">0</span>
+        </div>
+      `;
+    });
+
+    card.innerHTML = `
+      <div class="law-header">
+        <div class="law-name">${law.name}</div>
+        <span class="law-badge">${law.badge}</span>
+      </div>
+      <div class="law-formula">${law.formula}</div>
+      ${law.formula2 ? `<div class="law-formula">${law.formula2}</div>` : ''}
+      <p>${law.desc}</p>
+      <div class="law-interactive">
+        <div class="law-controls">
+          ${togglesHtml}
+        </div>
+        <div class="law-circuits" id="law-${li}-circuits">
+          <div class="law-circuit-side">
+            <div class="law-circuit-label">Left side: ${law.lhsLabel}</div>
+            <div class="law-circuit-svg" id="law-${li}-lhs-svg"></div>
+            <div class="law-circuit-output" id="law-${li}-lhs-out"></div>
+          </div>
+          <div class="law-equals" id="law-${li}-eq">=</div>
+          <div class="law-circuit-side">
+            <div class="law-circuit-label">Right side: ${law.rhsLabel}</div>
+            <div class="law-circuit-svg" id="law-${li}-rhs-svg"></div>
+            <div class="law-circuit-output" id="law-${li}-rhs-out"></div>
+          </div>
+        </div>
+        <div class="law-proof">
+          <div class="law-proof-header">exhaustive proof — every combination matches</div>
+          <table class="law-truth-table" id="law-${li}-truth"></table>
+        </div>
+      </div>
+    `;
+    area.appendChild(card);
+
+    function updateLaw() {
+      // Update toggle labels
+      law.inputs.forEach(inp => {
+        const on = inputStates[inp];
+        document.getElementById(`law-${li}-lbl-${inp}`).classList.toggle('active', on);
+        document.getElementById(`law-${li}-val-${inp}`).textContent = on ? '1' : '0';
+      });
+
+      // Draw LHS circuit
+      const lhsResult = drawCircuit(law.lhsTree(), inputStates, { w: 260, h: law.inputs.length > 2 ? 120 : 80 });
+      document.getElementById(`law-${li}-lhs-svg`).innerHTML = lhsResult.svg;
+      const lhsOutEl = document.getElementById(`law-${li}-lhs-out`);
+      lhsOutEl.textContent = lhsResult.value ? '1' : '0';
+      lhsOutEl.className = 'law-circuit-output ' + (lhsResult.value ? 'v-on' : 'v-off');
+
+      // Draw RHS circuit
+      const rhsResult = drawCircuit(law.rhsTree(), inputStates, { w: 260, h: law.inputs.length > 2 ? 120 : 80 });
+      document.getElementById(`law-${li}-rhs-svg`).innerHTML = rhsResult.svg;
+      const rhsOutEl = document.getElementById(`law-${li}-rhs-out`);
+      rhsOutEl.textContent = rhsResult.value ? '1' : '0';
+      rhsOutEl.className = 'law-circuit-output ' + (rhsResult.value ? 'v-on' : 'v-off');
+
+      // Equals sign
+      const match = lhsResult.value === rhsResult.value;
+      const eqEl = document.getElementById(`law-${li}-eq`);
+      eqEl.textContent = match ? '=' : '≠';
+      eqEl.className = 'law-equals ' + (match ? 'match' : 'mismatch');
+
+      // Truth table
+      const rows = law.truthRows(law.lhsFn, law.rhsFn);
+      const currentInputs = law.inputs.map(inp => inputStates[inp] ? 1 : 0);
+      let tableHtml = '<thead><tr>';
+      law.truthCols.forEach(c => { tableHtml += `<th>${c}</th>`; });
+      tableHtml += '</tr></thead><tbody>';
+      rows.forEach(row => {
+        const isActive = law.inputs.every((inp, i) => row[i] === currentInputs[i]);
+        const lhsCol = row[row.length - 2];
+        const rhsCol = row[row.length - 1];
+        // The '=' column
+        const rowMatch = lhsCol === rhsCol;
+        tableHtml += `<tr class="${isActive ? 'law-row-active' : ''}">`;
+        row.forEach(val => { tableHtml += `<td>${val}</td>`; });
+        tableHtml += `<td class="${rowMatch ? 'law-check' : 'law-cross'}">${rowMatch ? '✓' : '✗'}</td>`;
+        tableHtml += '</tr>';
+      });
+      tableHtml += '</tbody>';
+      document.getElementById(`law-${li}-truth`).innerHTML = tableHtml;
+    }
+
+    // Wire up toggles
+    const toggles = card.querySelectorAll('.law-toggle');
+    toggles.forEach(tog => {
+      tog.addEventListener('click', () => {
+        const inp = tog.dataset.input;
+        inputStates[inp] = !inputStates[inp];
+        tog.classList.toggle('on', inputStates[inp]);
+        updateLaw();
+      });
+    });
+
+    updateLaw();
+  });
+})();
+
+// ============================================================
+// STEP-BY-STEP SIMPLIFICATION CIRCUIT DIAGRAMS
+// ============================================================
+(function buildStepCircuits() {
+  // Step 1: A·B + A·¬B — two AND gates feeding an OR gate
+  document.getElementById('stepCircuit1').innerHTML = `
+    <svg viewBox="0 0 400 100" xmlns="http://www.w3.org/2000/svg">
+      <style>text { font-family: 'IBM Plex Mono', monospace; font-size: 11px; fill: var(--text-dim); }</style>
+      <!-- AND gate 1: A·B -->
+      <text x="12" y="22" fill="var(--on)" font-size="10">A</text>
+      <line x1="22" y1="18" x2="60" y2="18" stroke="var(--wire-off)" stroke-width="2"/>
+      <text x="12" y="38" fill="var(--on)" font-size="10">B</text>
+      <line x1="22" y1="34" x2="60" y2="34" stroke="var(--wire-off)" stroke-width="2"/>
+      <rect x="60" y="8" width="40" height="36" rx="4" fill="var(--panel-2)" stroke="var(--wire-off)" stroke-width="1.5"/>
+      <text x="72" y="30" fill="var(--text-faint)" font-size="9">AND</text>
+      <line x1="100" y1="26" x2="140" y2="36" stroke="var(--wire-off)" stroke-width="2"/>
+
+      <!-- AND gate 2: A·¬B -->
+      <text x="12" y="70" fill="var(--on)" font-size="10">A</text>
+      <line x1="22" y1="66" x2="60" y2="66" stroke="var(--wire-off)" stroke-width="2"/>
+      <text x="5" y="86" fill="var(--on)" font-size="10">¬B</text>
+      <line x1="22" y1="82" x2="60" y2="82" stroke="var(--wire-off)" stroke-width="2"/>
+      <rect x="60" y="56" width="40" height="36" rx="4" fill="var(--panel-2)" stroke="var(--wire-off)" stroke-width="1.5"/>
+      <text x="72" y="78" fill="var(--text-faint)" font-size="9">AND</text>
+      <line x1="100" y1="74" x2="140" y2="56" stroke="var(--wire-off)" stroke-width="2"/>
+
+      <!-- OR gate -->
+      <rect x="140" y="30" width="40" height="36" rx="4" fill="var(--panel-2)" stroke="var(--wire-off)" stroke-width="1.5"/>
+      <text x="153" y="52" fill="var(--text-faint)" font-size="9">OR</text>
+      <line x1="180" y1="48" x2="210" y2="48" stroke="var(--wire-off)" stroke-width="2"/>
+      <text x="215" y="52" fill="var(--on)" font-size="10">F</text>
+    </svg>`;
+
+  // Step 2: A·(B + ¬B) — factor out A
+  document.getElementById('stepCircuit2').innerHTML = `
+    <svg viewBox="0 0 340 90" xmlns="http://www.w3.org/2000/svg">
+      <style>text { font-family: 'IBM Plex Mono', monospace; font-size: 11px; fill: var(--text-dim); }</style>
+      <text x="12" y="34" fill="var(--on)" font-size="10">B</text>
+      <line x1="22" y1="30" x2="60" y2="30" stroke="var(--wire-off)" stroke-width="2"/>
+      <text x="5" y="58" fill="var(--on)" font-size="10">¬B</text>
+      <line x1="22" y1="54" x2="60" y2="54" stroke="var(--wire-off)" stroke-width="2"/>
+      <rect x="60" y="20" width="40" height="44" rx="4" fill="var(--panel-2)" stroke="var(--wire-off)" stroke-width="1.5"/>
+      <text x="73" y="46" fill="var(--text-faint)" font-size="9">OR</text>
+      <line x1="100" y1="42" x2="140" y2="42" stroke="var(--wire-off)" stroke-width="2"/>
+
+      <text x="120" y="22" fill="var(--on)" font-size="10">A</text>
+      <line x1="130" y1="18" x2="140" y2="26" stroke="var(--wire-off)" stroke-width="2"/>
+
+      <rect x="140" y="20" width="40" height="44" rx="4" fill="var(--panel-2)" stroke="var(--wire-off)" stroke-width="1.5"/>
+      <text x="150" y="46" fill="var(--text-faint)" font-size="9">AND</text>
+      <line x1="180" y1="42" x2="210" y2="42" stroke="var(--wire-off)" stroke-width="2"/>
+      <text x="215" y="46" fill="var(--on)" font-size="10">F</text>
+    </svg>`;
+
+  // Step 3: A·1 — complement collapses to 1
+  document.getElementById('stepCircuit3').innerHTML = `
+    <svg viewBox="0 0 260 70" xmlns="http://www.w3.org/2000/svg">
+      <style>text { font-family: 'IBM Plex Mono', monospace; font-size: 11px; fill: var(--text-dim); }</style>
+      <text x="12" y="26" fill="var(--on)" font-size="10">A</text>
+      <line x1="22" y1="22" x2="60" y2="22" stroke="var(--wire-off)" stroke-width="2"/>
+      <text x="14" y="50" fill="var(--good)" font-size="10">1</text>
+      <line x1="22" y1="46" x2="60" y2="46" stroke="var(--good)" stroke-width="2"/>
+      <rect x="60" y="12" width="40" height="44" rx="4" fill="var(--panel-2)" stroke="var(--wire-off)" stroke-width="1.5"/>
+      <text x="70" y="38" fill="var(--text-faint)" font-size="9">AND</text>
+      <line x1="100" y1="34" x2="130" y2="34" stroke="var(--wire-off)" stroke-width="2"/>
+      <text x="135" y="38" fill="var(--on)" font-size="10">F</text>
+    </svg>`;
+
+  // Step 4: Just A — direct wire
+  document.getElementById('stepCircuit4').innerHTML = `
+    <svg viewBox="0 0 180 40" xmlns="http://www.w3.org/2000/svg">
+      <style>text { font-family: 'IBM Plex Mono', monospace; font-size: 11px; fill: var(--text-dim); }</style>
+      <text x="12" y="24" fill="var(--on)" font-size="12" font-weight="600">A</text>
+      <line x1="28" y1="20" x2="120" y2="20" stroke="var(--on)" stroke-width="2.5"/>
+      <circle cx="28" cy="20" r="4" fill="var(--on)"/>
+      <circle cx="120" cy="20" r="4" fill="var(--on)"/>
+      <text x="130" y="24" fill="var(--on)" font-size="12" font-weight="600">F = A</text>
+    </svg>`;
+})();
+
+// ============================================================
+// INTERACTIVE SIMPLIFIER
+// ============================================================
+(function buildSimplifier() {
+  const container = document.getElementById('simplifier');
+  const steps = [
+    { expr: 'A·B + A·¬B', rule: 'Original expression', detail: 'Two terms, each with A as a factor.' },
+    { expr: 'A · (B + ¬B)', rule: 'Distributive law (reverse)', detail: 'Factor out the common A.' },
+    { expr: 'A · (1)', rule: 'Complement law', detail: 'B + ¬B is always 1 — a switch and its opposite cover everything.' },
+    { expr: 'A', rule: 'Identity law', detail: 'A · 1 = A. The entire expression was just A all along.' },
+  ];
+  let currentStep = 0;
+
+  container.innerHTML = `
+    <h3>Interactive simplification</h3>
+    <div class="simplifier-controls">
+      <button class="step-btn" id="simp-prev" onclick="simpPrev()">← Prev</button>
+      <button class="step-btn" id="simp-next" onclick="simpNext()">Next →</button>
+      <button class="step-btn" id="simp-reset" onclick="simpReset()">Reset</button>
+    </div>
+    <div class="simplifier-expr" id="simp-expr"></div>
+    <div class="simplifier-rule" id="simp-rule"></div>
+    <div class="step-progress" id="simp-progress"></div>
+  `;
+
+  function renderSimp() {
+    const s = steps[currentStep];
+    document.getElementById('simp-expr').textContent = s.expr;
+    document.getElementById('simp-rule').innerHTML = `<strong>${s.rule}</strong> — ${s.detail}`;
+    document.getElementById('simp-prev').disabled = currentStep === 0;
+    document.getElementById('simp-next').disabled = currentStep === steps.length - 1;
+
+    const prog = document.getElementById('simp-progress');
+    prog.innerHTML = '';
+    steps.forEach((_, i) => {
+      const dot = document.createElement('div');
+      dot.className = 'step-dot' + (i <= currentStep ? ' active' : '');
+      prog.appendChild(dot);
+    });
+  }
+
+  window.simpNext = () => { if (currentStep < steps.length - 1) { currentStep++; renderSimp(); } };
+  window.simpPrev = () => { if (currentStep > 0) { currentStep--; renderSimp(); } };
+  window.simpReset = () => { currentStep = 0; renderSimp(); };
+
+  renderSimp();
+})();
+
+// ============================================================
+// PRACTICAL REAL-WORLD EXAMPLES
+// ============================================================
+(function buildPracticalExamples() {
+  const grid = document.getElementById('practicalGrid');
+  const examples = [
+    {
+      title: 'Burglar alarm',
+      desc: 'Both the motion sensor AND the door sensor must trigger before the siren sounds. One alone could be a cat or the wind.',
+      gate: 'AND gate',
+      inputs: [{ label: 'Motion', id: 'alarm-motion' }, { label: 'Door', id: 'alarm-door' }],
+      fn: (a, b) => a && b,
+      outputOn: '🔔 ALARM — intruder detected',
+      outputOff: 'Silent — all clear',
+    },
+    {
+      title: 'Staircase light (hotel wiring)',
+      desc: 'Either switch at the top or bottom of the stairs can toggle the light. If both are the same, light is off; if they disagree, light is on.',
+      gate: 'XOR gate',
+      inputs: [{ label: 'Top switch', id: 'stair-top' }, { label: 'Bottom switch', id: 'stair-bottom' }],
+      fn: (a, b) => a !== b,
+      outputOn: '💡 Light ON',
+      outputOff: 'Light OFF',
+    },
+    {
+      title: 'Emergency stop (fail-safe)',
+      desc: 'A machine runs only when NEITHER emergency button is pressed. Pressing any e-stop kills power instantly. This is a NOR gate — output is 1 only when all inputs are 0.',
+      gate: 'NOR gate',
+      inputs: [{ label: 'E-Stop 1', id: 'estop-1' }, { label: 'E-Stop 2', id: 'estop-2' }],
+      fn: (a, b) => !(a || b),
+      outputOn: '⚙️ Machine RUNNING',
+      outputOff: '🛑 Machine STOPPED',
+    },
+  ];
+
+  examples.forEach((ex, ei) => {
+    const card = document.createElement('div');
+    card.className = 'practical-card';
+    const inputStates = {};
+    ex.inputs.forEach(inp => inputStates[inp.id] = false);
+
+    let inputsHtml = '';
+    ex.inputs.forEach(inp => {
+      inputsHtml += `
+        <div class="practical-input">
+          <span class="practical-input-label">${inp.label}</span>
+          <div class="practical-switch" id="${inp.id}" data-example="${ei}" data-input="${inp.id}">
+            <div class="pill"></div>
+          </div>
+        </div>
+      `;
+    });
+
+    card.innerHTML = `
+      <h3>${ex.title}</h3>
+      <p class="practical-desc">${ex.desc}</p>
+      <div class="practical-gate-label">${ex.gate}</div>
+      <div class="practical-row">
+        <div>${inputsHtml}</div>
+        <div class="practical-circuit-svg" id="practical-circuit-${ei}"></div>
+      </div>
+      <div class="practical-output" id="practical-output-${ei}">
+        <div class="practical-bulb" id="practical-bulb-${ei}"></div>
+        <span class="practical-output-text" id="practical-text-${ei}"></span>
+      </div>
+    `;
+    grid.appendChild(card);
+
+    function renderPractical() {
+      const vals = ex.inputs.map(inp => inputStates[inp.id]);
+      const out = ex.fn(...vals);
+
+      // Update switch visuals
+      ex.inputs.forEach(inp => {
+        document.getElementById(inp.id).classList.toggle('on', inputStates[inp.id]);
+      });
+
+      // Update output
+      document.getElementById(`practical-bulb-${ei}`).classList.toggle('lit', out);
+      document.getElementById(`practical-text-${ei}`).innerHTML =
+        out ? `<span class="on-text">${ex.outputOn}</span>` : ex.outputOff;
+
+      // Update mini circuit SVG
+      const a = vals[0], b = vals[1];
+      const cA = a ? 'var(--wire-on)' : 'var(--wire-off)';
+      const cB = b ? 'var(--wire-on)' : 'var(--wire-off)';
+      const cOut = out ? 'var(--wire-on)' : 'var(--wire-off)';
+      const gFill = out ? 'rgba(232,163,61,0.08)' : 'var(--panel-2)';
+      const gStroke = out ? 'var(--wire-on)' : 'var(--wire-off)';
+      const bulbFill = out ? 'var(--on)' : 'var(--panel-2)';
+      const glowStyle = out ? 'filter: drop-shadow(0 0 6px rgba(232,163,61,0.5));' : '';
+      const flowA = a ? 'wire-flow' : '';
+      const flowB = b ? 'wire-flow' : '';
+      const flowOut = out ? 'wire-flow' : '';
+
+      document.getElementById(`practical-circuit-${ei}`).innerHTML = `
+        <svg viewBox="0 0 240 80" xmlns="http://www.w3.org/2000/svg">
+          <style>text { font-family: 'IBM Plex Mono', monospace; }</style>
+          <text x="8" y="28" fill="${cA}" font-size="10">${a?1:0}</text>
+          <line x1="22" y1="24" x2="70" y2="24" stroke="${cA}" stroke-width="2" class="${flowA}"/>
+          <circle cx="22" cy="24" r="3" fill="${cA}"/>
+
+          <text x="8" y="58" fill="${cB}" font-size="10">${b?1:0}</text>
+          <line x1="22" y1="54" x2="70" y2="54" stroke="${cB}" stroke-width="2" class="${flowB}"/>
+          <circle cx="22" cy="54" r="3" fill="${cB}"/>
+
+          <rect x="70" y="14" width="50" height="50" rx="6" fill="${gFill}" stroke="${gStroke}" stroke-width="2"/>
+          <text x="95" y="44" fill="var(--text-faint)" font-size="9" text-anchor="middle">${ex.gate.split(' ')[0]}</text>
+
+          <line x1="120" y1="39" x2="175" y2="39" stroke="${cOut}" stroke-width="2" class="${flowOut}"/>
+          <circle cx="190" cy="39" r="14" fill="${bulbFill}" stroke="${gStroke}" stroke-width="2" style="${glowStyle}"/>
+          <text x="190" y="43" fill="${out ? 'var(--bg)' : 'var(--text-faint)'}" font-size="10" text-anchor="middle" font-weight="600">${out?1:0}</text>
+        </svg>`;
+    }
+
+    // Wire up switches
+    const switches = card.querySelectorAll('.practical-switch');
+    switches.forEach(sw => {
+      sw.addEventListener('click', () => {
+        const inputId = sw.dataset.input;
+        inputStates[inputId] = !inputStates[inputId];
+        renderPractical();
+      });
+    });
+
+    renderPractical();
+  });
+})();
+
+// ============================================================
+// QUIZ
+// ============================================================
+(function buildQuiz() {
+  const area = document.getElementById('quizArea');
+  const quiz = [
+    {
+      q: 'A = 0 and B = 0. What does A OR B equal?',
+      opts: ['0', '1', 'Undefined'],
+      correct: 0,
+      why: 'OR only lights up when at least one input is on — here, neither is.'
+    },
+    {
+      q: 'Which single gate lights up only when both switches are on?',
+      opts: ['OR', 'AND', 'XOR'],
+      correct: 1,
+      why: 'That\'s the definition of AND: every input must be true.'
+    },
+    {
+      q: 'Simplify A + A using the idempotent law.',
+      opts: ['0', '2A', 'A'],
+      correct: 2,
+      why: 'Combining a switch with itself changes nothing — A + A = A.'
+    },
+    {
+      q: 'What does ¬(¬A) equal?',
+      opts: ['A', '¬A', '1'],
+      correct: 0,
+      why: 'Flipping a switch twice returns it to where it started.'
+    },
+    {
+      q: 'By De Morgan\'s law, ¬(A + B) equals:',
+      opts: ['¬A + ¬B', '¬A · ¬B', 'A · B'],
+      correct: 1,
+      why: 'Negating an OR flips it to AND, and negates each piece: ¬(A+B) = ¬A·¬B.'
+    },
+    {
+      q: 'In a staircase XOR circuit, what happens when both switches are ON?',
+      opts: ['Light ON', 'Light OFF', 'Short circuit'],
+      correct: 1,
+      why: 'XOR outputs 1 only when inputs disagree. Both ON means they agree, so output is 0.'
+    },
+  ];
+
+  quiz.forEach((item, qi) => {
+    const card = document.createElement('div');
+    card.className = 'quiz-card';
+    const qEl = document.createElement('div');
+    qEl.className = 'quiz-q';
+    qEl.textContent = `${qi + 1}. ${item.q}`;
+    const optsEl = document.createElement('div');
+    optsEl.className = 'quiz-opts';
+    const fbEl = document.createElement('div');
+    fbEl.className = 'quiz-fb';
+
+    item.opts.forEach((opt, oi) => {
+      const btn = document.createElement('div');
+      btn.className = 'quiz-opt';
+      btn.textContent = opt;
+      btn.onclick = () => {
+        if (card.dataset.answered) return;
+        card.dataset.answered = '1';
+        const allOpts = optsEl.querySelectorAll('.quiz-opt');
+        allOpts[item.correct].classList.add('correct');
+        if (oi !== item.correct) btn.classList.add('wrong');
+        fbEl.textContent = (oi === item.correct ? 'Right — ' : 'Not quite — ') + item.why;
+      };
+      optsEl.appendChild(btn);
+    });
+
+    card.appendChild(qEl);
+    card.appendChild(optsEl);
+    card.appendChild(fbEl);
+    area.appendChild(card);
+  });
+})();
+</script>
+</body>
+</html>
