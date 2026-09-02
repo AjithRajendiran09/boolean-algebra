@@ -857,6 +857,134 @@
   }
   .bit-counter-readout .val { color: var(--on); }
 
+  /* --- K-Map --- */
+  .kmap-container {
+    display: flex;
+    gap: 32px;
+    background: var(--panel);
+    border: 1px solid var(--trace);
+    border-radius: 6px;
+    padding: 24px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+  .kmap-tt-panel, .kmap-grid-panel {
+    flex: 1;
+    min-width: 240px;
+  }
+  .kmap-heading {
+    font-size: 15px;
+    color: var(--text);
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
+  .kmap-desc {
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-bottom: 16px;
+    min-height: 2.8em;
+  }
+  .kmap-table {
+    width: 100%;
+    max-width: 180px;
+  }
+  .kmap-table th { padding: 4px 8px; font-size: 11px; }
+  .kmap-table td { padding: 6px 8px; text-align: center; }
+  .kmap-tt-out {
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.15s ease;
+    user-select: none;
+    border-radius: 3px;
+  }
+  .kmap-tt-out:hover { background: rgba(255,255,255,0.05); }
+  .kmap-tt-out.v-on { color: var(--on); background: rgba(var(--on-rgb),0.1); }
+  .kmap-tt-out.v-off { color: var(--text-faint); }
+  
+  .kmap-wrapper {
+    position: relative;
+    display: inline-block;
+    margin-top: 8px;
+  }
+  .kmap-labels-top {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--text-faint);
+    display: flex;
+    padding-left: 44px;
+    margin-bottom: 6px;
+  }
+  .kmap-labels-top span { flex: 1; text-align: center; }
+  .kmap-labels-left {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--text-faint);
+    display: flex;
+    flex-direction: column;
+    width: 44px;
+  }
+  .kmap-labels-left span { flex: 1; display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; }
+  .kmap-grid-container {
+    position: relative;
+    width: 140px;
+    height: 140px;
+  }
+  .kmap-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    width: 100%;
+    height: 100%;
+    border: 2px solid var(--trace);
+    position: relative;
+    z-index: 2;
+  }
+  .kmap-cell {
+    border: 1px solid var(--trace);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 24px;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.2s ease;
+    background: var(--panel-2);
+    color: var(--text-faint);
+  }
+  .kmap-cell:hover { background: var(--panel); }
+  .kmap-cell.v-on { color: var(--on); }
+  .kmap-loops {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 3;
+    overflow: visible;
+  }
+  .kmap-loop-rect {
+    stroke-width: 3;
+    stroke-dasharray: 6 4;
+    rx: 16;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .kmap-result {
+    background: var(--panel-2);
+    border: 1px solid var(--trace);
+    border-radius: 4px;
+    padding: 16px;
+    margin-top: 16px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 15px;
+    text-align: center;
+  }
+  .kmap-result .val {
+    color: var(--on);
+    font-weight: 600;
+    font-size: 18px;
+    margin-left: 8px;
+  }
+
   @media (max-width: 640px) {
     .gate-grid { grid-template-columns: 1fr; }
     .venn-grid { grid-template-columns: 1fr 1fr; }
@@ -1008,6 +1136,43 @@
           <div class="step-circuit" id="stepCircuit4"></div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <div class="trace"><span class="trace-dot"></span></div>
+
+  <!-- ========== KARNAUGH MAPS ========== -->
+  <section>
+    <h2>Visual simplification: Karnaugh Maps</h2>
+    <p>Algebraic rules are powerful, but humans are much better at recognizing shapes than remembering equations. A Karnaugh Map (K-map) is just a truth table rearranged into a grid where adjacent cells only differ by a single variable. This lets you simplify expressions simply by drawing boxes around groups of 1s (groups of 1, 2, 4, etc).</p>
+    
+    <div class="kmap-container">
+      <div class="kmap-tt-panel">
+        <h3 class="kmap-heading">1. Truth Table</h3>
+        <p class="kmap-desc">Click any output cell to toggle it between 0 and 1.</p>
+        <table class="kmap-table" id="kmap-tt">
+          <thead><tr><th>A</th><th>B</th><th>Out</th></tr></thead>
+          <tbody id="kmap-tt-body"></tbody>
+        </table>
+      </div>
+      <div class="kmap-grid-panel">
+        <h3 class="kmap-heading">2. Karnaugh Map</h3>
+        <p class="kmap-desc">The same values flow into the grid. Notice how we group the 1s into the largest possible blocks.</p>
+        <div class="kmap-wrapper">
+          <div class="kmap-labels-top"><span>B=0</span><span>B=1</span></div>
+          <div style="display:flex;">
+            <div class="kmap-labels-left"><span>A=0</span><span>A=1</span></div>
+            <div class="kmap-grid-container">
+              <div class="kmap-grid" id="kmap-grid"></div>
+              <svg class="kmap-loops" id="kmap-loops"></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="kmap-result" id="kmap-result">
+      Simplified expression: <span class="val" id="kmap-expr">0</span>
     </div>
   </section>
 
@@ -2005,6 +2170,128 @@ render();
 
     renderPractical();
   });
+})();
+
+// ============================================================
+// INTERACTIVE KARNAUGH MAP (2-Variable)
+// ============================================================
+(function buildKMap() {
+  const ttBody = document.getElementById('kmap-tt-body');
+  const grid = document.getElementById('kmap-grid');
+  const loops = document.getElementById('kmap-loops');
+  const exprOut = document.getElementById('kmap-expr');
+  
+  // State: [A=0 B=0, A=0 B=1, A=1 B=0, A=1 B=1]
+  // Indices: 0, 1, 2, 3
+  let vals = [0, 1, 1, 1]; // Default to OR gate
+  
+  const cells = [
+    { a: 0, b: 0, r: 0, c: 0 },
+    { a: 0, b: 1, r: 0, c: 1 },
+    { a: 1, b: 0, r: 1, c: 0 },
+    { a: 1, b: 1, r: 1, c: 1 }
+  ];
+  
+  function toggleVal(i) {
+    vals[i] = 1 - vals[i];
+    renderKMap();
+  }
+  
+  function getGroups() {
+    const v = vals;
+    const count = v.reduce((a,b)=>a+b, 0);
+    
+    if (count === 4) return [{ type: 'quad', r: 0, c: 0, w: 2, h: 2, term: '1' }];
+    if (count === 0) return [{ type: 'none', term: '0' }];
+    
+    let groups = [];
+    let covered = [false, false, false, false];
+    
+    // Check pairs
+    const pairs = [
+      { i1: 0, i2: 1, r: 0, c: 0, w: 2, h: 1, term: '¬A' }, // Top row (A=0)
+      { i1: 2, i2: 3, r: 1, c: 0, w: 2, h: 1, term: 'A' },  // Bottom row (A=1)
+      { i1: 0, i2: 2, r: 0, c: 0, w: 1, h: 2, term: '¬B' }, // Left col (B=0)
+      { i1: 1, i2: 3, r: 0, c: 1, w: 1, h: 2, term: 'B' }   // Right col (B=1)
+    ];
+    
+    // Greedy cover for pairs
+    pairs.forEach(p => {
+      if (v[p.i1] && v[p.i2]) {
+        // If this pair covers at least one uncovered 1, add it
+        if (!covered[p.i1] || !covered[p.i2]) {
+          groups.push(p);
+          covered[p.i1] = true;
+          covered[p.i2] = true;
+        }
+      }
+    });
+    
+    // Uncovered singles
+    cells.forEach((c, i) => {
+      if (v[i] && !covered[i]) {
+        let term = (c.a ? 'A' : '¬A') + '·' + (c.b ? 'B' : '¬B');
+        groups.push({ i1: i, r: c.r, c: c.c, w: 1, h: 1, term });
+      }
+    });
+    
+    return groups;
+  }
+  
+  function renderKMap() {
+    // Truth table
+    ttBody.innerHTML = '';
+    cells.forEach((c, i) => {
+      const tr = document.createElement('tr');
+      const tdOut = document.createElement('td');
+      tdOut.className = 'kmap-tt-out ' + (vals[i] ? 'v-on' : 'v-off');
+      tdOut.textContent = vals[i];
+      tdOut.onclick = () => toggleVal(i);
+      tr.innerHTML = `<td>${c.a}</td><td>${c.b}</td>`;
+      tr.appendChild(tdOut);
+      ttBody.appendChild(tr);
+    });
+    
+    // Grid
+    grid.innerHTML = '';
+    cells.forEach((c, i) => {
+      const el = document.createElement('div');
+      el.className = 'kmap-cell ' + (vals[i] ? 'v-on' : '');
+      el.textContent = vals[i];
+      el.onclick = () => toggleVal(i);
+      grid.appendChild(el);
+    });
+    
+    // Groups & SVG
+    const groups = getGroups();
+    let svgHtml = '';
+    let terms = [];
+    
+    if (groups[0].type === 'none') {
+      terms = ['0'];
+    } else {
+      const colors = ['#e8a33d', '#7fbf8f', '#64b5f6', '#ba68c8'];
+      
+      groups.forEach((g, idx) => {
+        terms.push(g.term);
+        // Map grid cell coords to SVG pixels (grid is 140x140, cells are 70x70)
+        const pad = 12 + (idx * 4); // slightly offset overlapping loops
+        const x = g.c * 70 + pad;
+        const y = g.r * 70 + pad;
+        const w = g.w * 70 - pad*2;
+        const h = g.h * 70 - pad*2;
+        const col = colors[idx % colors.length];
+        
+        svgHtml += `<rect class="kmap-loop-rect" x="${x}" y="${y}" width="${w}" height="${h}" stroke="${col}" fill="${col}" fill-opacity="0.15" />`;
+      });
+    }
+    
+    loops.innerHTML = svgHtml;
+    exprOut.innerHTML = terms.join(' + ');
+  }
+  
+  // init
+  if (grid) { renderKMap(); }
 })();
 
 // ============================================================
